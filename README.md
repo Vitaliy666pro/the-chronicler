@@ -143,9 +143,10 @@ also includes two `deepseek-v4-pro` runs. The model may call three tools:
 
 Each question has a fresh ledger of passages and dataset rows shown to the model. The
 model writes a chunk id or `[dataset:q:r]` after a claim. `assemble` maps ids that are in
-the ledger to numbered citations. It also removes a bracket that looks like a citation
-but is malformed or unseen — a wrong-length id, a dataset range, an added page locator
-or a bare `[7]` — and records it in `unverified_sources`; ordinary brackets such as
+the ledger to numbered citations. A valid id inside a bracket keeps its citation even
+when a page locator follows; the locator is dropped. A wrong-length id, a dataset range
+or a bare numeric citation of up to three digits is removed and recorded in
+`unverified_sources`; four-digit years such as `[1532]` and prose brackets such as
 `[sic]` remain. A final `VERDICT: answered|partial|not_found` line is parsed into the
 answer's verdict. The loop runs up to six requests; the last request has tools disabled.
 Failures from tool calls go back to the model as text so it can correct them.
@@ -319,7 +320,7 @@ ruff check src tests
 chronicler eval replay
 ```
 
-The local test run reported **89 passed, 1 skipped**. The skip is the assertion that every
+The local test run reported **91 passed, 1 skipped**. The skip is the assertion that every
 expected id exists in the full corpus; that corpus is intentionally not shipped. The
 offline replay uses only `data/eval/` and `results/` and needs no API key.
 

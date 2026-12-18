@@ -23,8 +23,8 @@ REFUSAL_VERDICTS = ("partial", "not_found")
 VERDICT_LINE = re.compile(r"\n*\s*\**VERDICT:\s*\**(answered|partial|not_found)\b[^\n]*\s*$",
                           re.IGNORECASE)
 BRACKET = re.compile(r"\[([^\[\]\n]{1,400})\]")
-ID = re.compile(r"[a-z0-9_]+_\d{5}|dataset:\d+:\d+")
-# A malformed id, a range or an added page locator must not survive as prose.
+ID = re.compile(r"(?:[a-z0-9_]+_\d{5}|dataset:\d+:\d+)(?![0-9-])")
+# A malformed id or a range must not survive as prose.
 ID_HINT = re.compile(r"(?:[a-z0-9_]+_\d+|dataset:\d+:\d+)", re.IGNORECASE)
 SEPARATOR = re.compile(r"[;,\s]+")
 EXCERPT_CHARS = 300
@@ -77,13 +77,15 @@ def assemble(text: str, shown: dict[str, ShownSource]) -> Answer:
 
     def replace(match: re.Match) -> str:
         inner = match.group(1).strip()
+        valid_ids = ID.findall(inner)
+        if valid_ids:
+            return _replace_tokens(valid_ids, shown, citations, unverified)
         tokens = [token for token in SEPARATOR.split(inner) if token]
-        if tokens and all(ID.fullmatch(token) for token in tokens):
-            return _replace_tokens(tokens, shown, citations, unverified)
-        citation_like = (tokens and all(token.isdigit() for token in tokens)) or bool(
-            ID_HINT.search(inner))
+        small_numbers = (bool(tokens) and all(token.isdigit() and len(token) <= 3
+                                              for token in tokens))
+        citation_like = small_numbers or bool(ID_HINT.search(inner))
         if not citation_like:
-            return match.group(0)  # a bracket of the prose, "[sic]", not a citation
+            return match.group(0)  # a bracket of the prose, "[sic]" or a year
         unverified.append(inner)
         return ""
 
