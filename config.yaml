@@ -1,0 +1,23 @@
+# The Chronicler uses an OpenAI-compatible DeepSeek endpoint with strict tools.
+# The key is read from the environment variable below or from a local .env file.
+chat:
+  base_url: https://api.deepseek.com/beta
+  api_key_env: DEEPSEEK_API_KEY
+  model: deepseek-flash
+  thinking: true
+  effort: high
+  max_tokens: 16000
+  max_iterations: 6
+  search_k: 8
+  far_threshold: 0.45       # cosine similarity; below this a hit is marked far="true"
+  sql_max_rows: 200
+  sql_timeout_s: 5
+  prices_url: https://api-docs.deepseek.com/quick_start/pricing
+  prices_checked: "2026-10-10"
+  peak_hours_utc: [[1, 4], [6, 10]]
+  off_peak_factor: 0.5
+  prices:
+    deepseek-v4-pro: {cache_hit: 0.044, cache_miss: 1.32, output: 3.96}
+    deepseek-flash: {cache_hit: 0.006, cache_miss: 0.30, output: 1.20}
+
+marts_path: data/marts/marts.duckdb

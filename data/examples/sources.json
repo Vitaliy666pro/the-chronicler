@@ -1,0 +1,53 @@
+[
+  {
+    "corpus_id": "xerez_1872_markham",
+    "title": "Reports on the Discovery of Peru",
+    "author": "Francisco de Xerez",
+    "translator": "Clements R. Markham",
+    "year": 1872,
+    "language": "en",
+    "source_kind": "local",
+    "source_url": "https://archive.org/details/reportsondiscove00markrich",
+    "source_id": "reportsondiscove00markrich",
+    "raw_file": "xerez_1872_markham.txt",
+    "licence_kind": "public_domain",
+    "licence_name": "Public domain (published 1872)",
+    "licence_url": null,
+    "include_in_chunks": true,
+    "notes": "Copied from the local source copy already used for the ransom and march data."
+  },
+  {
+    "corpus_id": "pedro_pizarro_1921_relation",
+    "title": "Relation of the Discovery and Conquest of the Kingdoms of Peru",
+    "author": "Pedro Pizarro",
+    "translator": "Philip Ainsworth Means",
+    "year": 1921,
+    "language": "en",
+    "source_kind": "archive_org",
+    "source_url": "https://archive.org/details/relationofdiscov0001pedr",
+    "source_id": "relationofdiscov0001pedr",
+    "raw_file": "pedro_pizarro_1921_relation.txt",
+    "licence_kind": "public_domain",
+    "licence_name": "Public domain (published 1921)",
+    "licence_url": null,
+    "include_in_chunks": true,
+    "notes": "Archive.org OCR of the 1921 Cortes Society edition; OCR quality is uneven."
+  },
+  {
+    "corpus_id": "garcilaso_1871_royal_commentaries_vol2",
+    "title": "First Part of the Royal Commentaries of the Yncas, Volume 2",
+    "author": "Garcilaso de la Vega",
+    "translator": "Clements R. Markham",
+    "year": 1871,
+    "language": "en",
+    "source_kind": "archive_org",
+    "source_url": "https://archive.org/details/firstpartofroyal02vega",
+    "source_id": "firstpartofroyal02vega",
+    "raw_file": "garcilaso_1871_royal_commentaries_vol2.txt",
+    "licence_kind": "public_domain",
+    "licence_name": "Public domain (published 1871)",
+    "licence_url": null,
+    "include_in_chunks": true,
+    "notes": ""
+  }
+]

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "benchmark_date": "2026-10-10",
+  "extracted_on": "2026-12-18",
+  "source_repository": "https://github.com/Vitaliy666pro/the_fall_of_empires",
+  "source_commit": "8c3e578",
+  "license": "data and results: CC BY 4.0; code: MIT; see NOTICE.md",
+  "files": {
+    "data/eval/chronicler_provocations.csv": "1bdc275951fef619479254d6070cd3ee7695ca971647974c3395448b1a4328a8",
+    "data/eval/chronicler_questions.csv": "d710505e9a620cbd73f42500bfd11a19d69ac4bbe763f27a89c41fb7d89b4a54",
+    "data/examples/README.md": "5f974120ec153ba281366ef7446ad6a2bb386f9e329bd76baa273e835cacaad3",
+    "data/examples/corpus.jsonl": "166b310a08783fab9d4cd0a4312ab31026efdc8bf1de06a0bbdd27333ef23e73",
+    "data/examples/mini_marts.sql": "69eadd1512bc316c3635b4fbe12b43fc68bc64af1e3710a99aee119d6045414d",
+    "data/examples/sources.json": "1f649322081e80e6a01abae30b46de3666f68dadd961d8ee14e397f79517aa8b",
+    "results/retrieval/fts.csv": "3f52047791615ddc37e2676e747d243d1cbe2ffa999bb57b00283404ba89749b",
+    "results/retrieval/hybrid.csv": "908391a77c5beef4d186873d77613a6d0fc06216b27da57219e74a5d9c6c36ba",
+    "results/retrieval/vector.csv": "61de8350d51740d7679d29db409e27e9777a40e62533cc641e4ba36adf73eac1",
+    "results/generation/deepseek-flash-high-rerun.jsonl": "83701de3a4752b831844e44504a300c64fcef601b8fad44c1b819a9c4c3bdbe7",
+    "results/generation/deepseek-flash-high.jsonl": "5a162015a7616e456454b270f11e6c0d14b7998313b824c9fe65fc58fe1677d8",
+    "results/generation/deepseek-v4-pro-high.jsonl": "e4a94127b239d8f9908da1d7716f509063630a47c7bc33b7603c0ff957d56c00",
+    "results/generation/deepseek-v4-pro-low.jsonl": "e09becc9dba20091cbc8054b0683a504cd4fdd05909a25538b2fb5442c39bd4b",
+    "results/figures/cost_latency.png": "6b1f37945a949f8c2a7def4cb625e57be5e1c144c237196c2183354951489d35",
+    "results/figures/retrieval_metrics.png": "bdfde5f657073c75f61f520b3b503baf44ea4ae1f033da6bd25a4e4aaffcd6d8",
+    "results/provocations.jsonl": "2a61ea6d1b76c4ac25096221f76e591f1dc01b62a18fb454fb5b5bea06dac923",
+    "results/benchmark.json": "9dbee81f7f628ef926f6dfbd3e8433e8c628417b23bae32fc60f44ebde99739e",
+    "results/README.md": "0b8237519aab9cdb3ba0dd45f18c18442800c042a50b389b001f70eab614b443"
+  },
+  "upstream_files": {
+    "data/eval/chronicler_questions.csv": "d710505e9a620cbd73f42500bfd11a19d69ac4bbe763f27a89c41fb7d89b4a54",
+    "data/eval/chronicler_provocations.csv": "1bdc275951fef619479254d6070cd3ee7695ca971647974c3395448b1a4328a8",
+    "data/eval/chronicler_answers_2026-10-10_deepseek-flash_high.jsonl": "ff846696348557f003c4c377acaf86307fd340115205ff7bc3afcf12a591fb5a",
+    "data/eval/chronicler_answers_2026-10-10_deepseek-flash_high_2.jsonl": "619781767bcee7b0dea58b66e9d2f12a9b44ad03f12cd2d40e1a6c9a8ac5f7a4",
+    "data/eval/chronicler_answers_2026-10-10_deepseek-v4-pro_high.jsonl": "e229ab1cf1d39133961b1fa75d177ec84d2f43efc6488ae5276fc5a328a67b6d",
+    "data/eval/chronicler_answers_2026-10-10_deepseek-v4-pro_low.jsonl": "f1bba61ec0cc60c727b8488f1893f3d96ff22f536fcf9c29e11b9c1ac37ccb3e",
+    "data/eval/chronicler_provocations_2026-10-10_deepseek-flash_high.jsonl": "6461c47fa745273d85e4b15a0452c62d8446f2ffd31436f32b208dfebd7d4301",
+    "data/index/eval_vector.csv": "61de8350d51740d7679d29db409e27e9777a40e62533cc641e4ba36adf73eac1",
+    "data/index/eval_hybrid.csv": "908391a77c5beef4d186873d77613a6d0fc06216b27da57219e74a5d9c6c36ba",
+    "data/corpus/chunks.jsonl": "be0f1eaf44eae10c693c92ee0e724a68ef1a58830516257d712175ce30f6d8e9"
+  }
+}
