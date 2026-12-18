@@ -25,6 +25,33 @@
       "MRR": 0.23021978021978023
     }
   },
+  "retrieval_sensitivity": {
+    "excluded_questions": [
+      "q02",
+      "q05",
+      "q14",
+      "q23",
+      "q26"
+    ],
+    "mode": {
+      "vector": {
+        "n": 21,
+        "recall@5": 0.6587301587301587,
+        "recall@10": 0.7857142857142857,
+        "hit@5": 0.9047619047619048,
+        "hit@10": 0.9523809523809523,
+        "MRR": 0.6853741496598639
+      },
+      "hybrid": {
+        "n": 21,
+        "recall@5": 0.2936507936507936,
+        "recall@10": 0.5238095238095238,
+        "hit@5": 0.5714285714285714,
+        "hit@10": 0.7619047619047619,
+        "MRR": 0.5074640967498111
+      }
+    }
+  },
   "generation": {
     "flash-high-d20": {
       "n": 30,
@@ -41,7 +68,9 @@
       "mean_iterations": 3.066666666666667,
       "cache_share": 0.646273163142525,
       "cached_after_first": 1.0,
-      "saved_flag_mismatches": 0
+      "saved_flag_mismatches": 0,
+      "expected_group_coverage": 0.7756410256410257,
+      "mean_chunk_citations": 5.0
     },
     "pro-high-d20": {
       "n": 30,
@@ -58,7 +87,9 @@
       "mean_iterations": 3.2333333333333334,
       "cache_share": 0.6387132657132244,
       "cached_after_first": 1.0,
-      "saved_flag_mismatches": 0
+      "saved_flag_mismatches": 0,
+      "expected_group_coverage": 0.6217948717948718,
+      "mean_chunk_citations": 3.3333333333333335
     },
     "pro-low-d20": {
       "n": 30,
@@ -75,7 +106,9 @@
       "mean_iterations": 3.1333333333333333,
       "cache_share": 0.6847316581429925,
       "cached_after_first": 1.0,
-      "saved_flag_mismatches": 0
+      "saved_flag_mismatches": 0,
+      "expected_group_coverage": 0.6153846153846154,
+      "mean_chunk_citations": 3.3666666666666667
     },
     "flash-high-d22": {
       "n": 30,
@@ -92,7 +125,9 @@
       "mean_iterations": 3.1333333333333333,
       "cache_share": 0.6551290693131132,
       "cached_after_first": 1.0,
-      "saved_flag_mismatches": 0
+      "saved_flag_mismatches": 0,
+      "expected_group_coverage": 0.7435897435897435,
+      "mean_chunk_citations": 4.766666666666667
     }
   },
   "provocations": {

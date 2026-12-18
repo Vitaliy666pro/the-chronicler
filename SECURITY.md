@@ -9,6 +9,6 @@
 
 On 2026-12-18 the prepared tree was scanned with `detect-secrets 1.5.0
 --all-files`. The scanner reported only false positives: the SHA-256 values in
-`results/manifest.json` (high-entropy hex) and the four variable-name/test-placeholder
-strings for `DEEPSEEK_API_KEY` and `VOYAGE_API_KEY`. After reviewing those lines, no
-credential was found. The scan is a checkpoint, not a guarantee about future commits.
+`results/manifest.json` (high-entropy hex) and variable-name/test-placeholder strings
+for `DEEPSEEK_API_KEY` and `VOYAGE_API_KEY`. After reviewing those lines, no credential
+was found. The scan is a checkpoint, not a guarantee about future commits.

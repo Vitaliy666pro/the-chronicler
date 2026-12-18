@@ -6,14 +6,12 @@ cookies, rate limits and daily budgets belong to a deployment, not to this libra
 
 from __future__ import annotations
 
-import os
 from functools import lru_cache
 
 import openai
 
-from chronicler.config import load_settings
+from chronicler.config import ENV_FILE, environment_value, load_settings
 from chronicler.llm.engine import Chronicler
-from chronicler.retrieval.embed import ENV_FILE
 from chronicler.retrieval.retriever import default_retriever
 
 
@@ -23,21 +21,10 @@ class MissingCredentialsError(RuntimeError):
 
 def provider_key(name: str) -> str:
     """The key from the environment or the root ``.env``; never from config or code."""
-    key = os.environ.get(name) or _env_value(name)
+    key = environment_value(name)
     if not key:
         raise MissingCredentialsError(f"{name} is not set: export it or put it in {ENV_FILE}")
     return key
-
-
-def _env_value(name: str) -> str | None:
-    """``NAME=value`` of the root dotenv file, the way the Voyage key is read."""
-    if not ENV_FILE.is_file():
-        return None
-    for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
-        key, _, value = line.partition("=")
-        if key.strip().removeprefix("export ").strip() == name and value.strip():
-            return value.strip().strip("\"'")
-    return None
 
 
 def check_access(client: openai.OpenAI) -> None:

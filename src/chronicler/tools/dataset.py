@@ -1,15 +1,18 @@
 """The dataset tool of the chat: read-only SQL on the DuckDB marts.
 
 The numbers of an answer come from here and not from the memory of the model, so the
-model gets SQL - but SQL written by a model is untrusted input. Four walls stand between
-it and anything but reading: the database is opened read-only, external access (files,
-HTTP, extensions) is off and the configuration locked, only one ``SELECT``/``WITH``
-statement passes, and every query runs under a row limit and a timer.
+model gets SQL - but SQL written by a model is untrusted input. The chat opens a private
+copy of the marts with the narrative and geometry tables dropped; that copy is read-only,
+external access (files, HTTP, extensions) is off, the configuration is locked, only one
+parsed ``SELECT``/``WITH`` statement passes, and results are fetched under a row limit and
+a timer.
 """
 
 from __future__ import annotations
 
 import re
+import shutil
+import tempfile
 import threading
 from functools import lru_cache
 from pathlib import Path
@@ -17,10 +20,12 @@ from pathlib import Path
 import duckdb
 from pydantic import BaseModel, ConfigDict
 
-# The board's own retelling is not a source of the board, and geometry is WKT the model
-# cannot read: neither is described to the model, and a query naming them is refused.
+# The chat reads a copy of the marts with these tables removed before any model SQL runs.
+# The lexical check in ``check_sql`` is only a second line of defence; query_table() and
+# query() can otherwise reach a table without writing its name in the statement.
 HIDDEN_TABLES = ("narrative", "regions_geometry", "empire_border_geometry")
-STATEMENT_START = re.compile(r"^\s*(select|with)\b", re.IGNORECASE)
+QUERY_START = re.compile(r"(?is)^(?:select|with)\b")
+LEADING_COMMENT = re.compile(r"(?:--[^\n]*(?:\n|$)|/\*.*?\*/)", re.DOTALL)
 CELL_CHARS = 400
 
 
@@ -45,40 +50,69 @@ class QueryResult(BaseModel):
 
 
 _CONNECTIONS: dict[Path, duckdb.DuckDBPyConnection] = {}
+_TEMP_DIRS: dict[Path, tempfile.TemporaryDirectory] = {}
 _CONNECTING = threading.Lock()
 
 
-def connect(path: Path) -> duckdb.DuckDBPyConnection:
-    """The read-only connection of the process, which can reach nothing outside the file.
+def _sanitized_copy(path: Path) -> duckdb.DuckDBPyConnection:
+    """Copy the marts, drop hidden tables, then reopen the copy read-only."""
+    directory = tempfile.TemporaryDirectory(prefix="chronicler-marts-")
+    copy = Path(directory.name) / "marts.duckdb"
+    shutil.copyfile(path, copy)
+    writable = duckdb.connect(str(copy))
+    try:
+        for table in HIDDEN_TABLES:
+            writable.execute(f'DROP TABLE IF EXISTS "{table}"')
+    finally:
+        writable.close()
+    connection = duckdb.connect(str(copy), read_only=True,
+                                config={"enable_external_access": False, "threads": 1})
+    connection.execute("SET lock_configuration = true")
+    _TEMP_DIRS[path] = directory
+    return connection
 
-    One per database file, kept open: DuckDB shares one database between the connections
-    a process opens to the same file, so a second connection could not lock the already
-    locked configuration again, and the parallel queries of one turn failed. Each query
-    runs on a cursor of this connection instead - a connection of its own to the same
-    database, which can be interrupted alone. The lock keeps the parallel first calls
-    from opening it twice.
+
+def connect(path: Path) -> duckdb.DuckDBPyConnection:
+    """The read-only sanitized connection of the process.
+
+    The chat never opens the source marts. A private copy has the hidden tables dropped
+    before the model can issue SQL, so query_table('narr' || 'ative') has nothing to
+    read. One connection per source file is kept open for the parallel queries of a
+    turn; each query uses a cursor that can be interrupted alone.
     """
     with _CONNECTING:
         if path not in _CONNECTIONS:
-            connection = duckdb.connect(str(path), read_only=True,
-                                        config={"enable_external_access": False, "threads": 1})
-            connection.execute("SET lock_configuration = true")
-            _CONNECTIONS[path] = connection
+            _CONNECTIONS[path] = _sanitized_copy(path)
         return _CONNECTIONS[path]
 
 
+def _starts_with_query(sql: str) -> bool:
+    """True after optional leading comments if the text starts with SELECT or WITH."""
+    rest = sql
+    while (match := LEADING_COMMENT.match(rest)) is not None:
+        rest = rest[match.end():]
+    return bool(QUERY_START.match(rest.lstrip()))
+
+
 def check_sql(sql: str) -> str:
-    """The query without a trailing semicolon, or the reason it is refused."""
-    statement = sql.strip().rstrip(";").strip()
-    if not STATEMENT_START.match(statement):
+    """One parsed SELECT/WITH query, or the reason it is refused."""
+    try:
+        statements = duckdb.extract_statements(sql)
+    except duckdb.Error as error:
+        raise DatasetError(f"invalid SQL: {error}") from error
+    if len(statements) != 1:
+        raise DatasetError("one statement only")
+    if not _starts_with_query(sql):
         raise DatasetError("only one SELECT or WITH statement is allowed")
-    if ";" in statement:
-        raise DatasetError("one statement only: remove the semicolons")
-    named = {word.lower() for word in re.findall(r"[A-Za-z_]+", statement)}
+    statement = statements[0]
+    if statement.type != duckdb.StatementType.SELECT:
+        raise DatasetError("only one SELECT or WITH statement is allowed")
+    query = statement.query.strip()
+    named = {word.lower() for word in re.findall(r"[A-Za-z_]+", query)}
     hidden = sorted(named.intersection(HIDDEN_TABLES))
     if hidden:
         raise DatasetError(f"these tables are not open to the chat: {', '.join(hidden)}")
-    return statement
+    return query
 
 
 def run_query(sql: str, path: Path, max_rows: int, timeout_s: float) -> QueryResult:
@@ -88,9 +122,9 @@ def run_query(sql: str, path: Path, max_rows: int, timeout_s: float) -> QueryRes
     timer = threading.Timer(timeout_s, connection.interrupt)
     timer.start()
     try:
-        cursor = connection.execute(f"SELECT * FROM ({statement}) AS answer LIMIT {max_rows + 1}")
-        rows = cursor.fetchall()
+        cursor = connection.execute(statement)
         columns = [column[0] for column in cursor.description]
+        rows = cursor.fetchmany(max_rows + 1)
     except duckdb.InterruptException as error:
         raise DatasetError(f"the query ran longer than {timeout_s:g} s") from error
     except duckdb.Error as error:

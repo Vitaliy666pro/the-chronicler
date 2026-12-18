@@ -121,6 +121,11 @@ report also notes run-to-run drift in query embeddings; the saved ranking CSV is
 source used here. Its vector Recall@5 recomputes to 0.647, not the 0.63 printed in an
 earlier narrative table.
 
+As a sensitivity check, removing those five pooled questions leaves 21 answerable
+questions. Vector Recall@5 is then 0.659 and hybrid is 0.294, so the ordering of the
+modes is unchanged. This is a sensitivity check, not an independent validation: the
+remaining labels were still inspected by the benchmark's authors.
+
 ## 4. LLM tools and source grounding
 
 The model provider is DeepSeek's OpenAI-compatible `/beta` endpoint. The selected
@@ -129,19 +134,26 @@ also includes two `deepseek-v4-pro` runs. The model may call three tools:
 
 - `search_sources(query, k, corpus_id, language)` — up to 12 chunks, with source and
   chapter metadata and a similarity score; default `k` is 8.
-- `query_dataset(sql)` — one `SELECT`/`WITH` statement against DuckDB. The connection is
-  opened read-only, external access is disabled, configuration is locked, the narrative
-  and geometry tables are hidden, rows are capped at 200 and a query is interrupted after
-  5 seconds.
+- `query_dataset(sql)` — one `SELECT`/`WITH` statement against DuckDB. The chat reads a
+  private copy of the marts with the `narrative` and geometry tables **dropped**, opened
+  read-only with external access disabled and configuration locked. Rows are capped at
+  200 and a query is interrupted after 5 seconds.
 - `current_view` — optional caller-supplied context about what is on screen. It is a
   stub for a front-end integration, not a data source.
 
 Each question has a fresh ledger of passages and dataset rows shown to the model. The
 model writes a chunk id or `[dataset:q:r]` after a claim. `assemble` maps ids that are in
-the ledger to numbered citations and removes any id that was never shown; removed ids are
-returned in `unverified_sources`. A final `VERDICT: answered|partial|not_found` line is parsed
-into the answer's verdict. The loop runs up to six requests; the last request has tools
-disabled. Failures from tool calls go back to the model as text so it can correct them.
+the ledger to numbered citations. It also removes a bracket that looks like a citation
+but is malformed or unseen — a wrong-length id, a dataset range, an added page locator
+or a bare `[7]` — and records it in `unverified_sources`; ordinary brackets such as
+`[sic]` remain. A final `VERDICT: answered|partial|not_found` line is parsed into the
+answer's verdict. The loop runs up to six requests; the last request has tools disabled.
+Failures from tool calls go back to the model as text so it can correct them.
+
+The archived answer prose was redacted **before** this stricter parser was added. Its
+`unverified_sources` counts are from the earlier parser and cannot be recomputed from the
+public files; a saved zero therefore does not prove that no malformed bracket occurred in
+those runs. New responses use the stricter rule.
 
 This is **provenance verification, not entailment verification**: an accepted id proves the
 passage was shown, not that the passage supports the sentence. There is no NLI or
@@ -168,11 +180,17 @@ score analysis.
 
 **Generation metrics.** For a question with an answer, `found_expected` is true when at
 least one cited chunk is among its expected ids. For a `no_answer` question,
-`correct_refusal` is true when `verdict != "answered"` — `partial` counts. The answer
-quality table also reports unverified ids, median and p90 cost, median and p90 seconds,
-mean iterations and cache share. Cost is the sum over all model turns plus the question's
-Voyage embedding cost, computed from token usage and the price table dated 2026-10-10 at
-the off-peak rate. It is a list-price estimate, not an invoice.
+`correct_refusal` is true only when `verdict` is `partial` or `not_found`; an absent
+verdict, such as an unfinished answer, is not a refusal. The answer-quality table also
+reports the mean share of expected answer groups with at least one cited chunk (over the
+26 answerable questions), mean distinct chunk citations per answer (over all 30 answers,
+excluding dataset-row citations), unverified ids, median and p90 cost, median and p90
+seconds, mean iterations and cache share. More citations are not automatically better;
+the chunk citation count is reported alongside group coverage, not as a quality score.
+The unverified counts in the saved runs are from the earlier parser described in section
+4. Cost is the sum over all model turns plus the question's Voyage embedding cost,
+computed from token usage and the price table dated 2026-10-10 at the off-peak rate. It is
+a list-price estimate, not an invoice.
 
 **What is not measured.** `found_expected` is question-level source coverage. It is not
 "sentence is supported", not "the answer is correct", and not factual accuracy. Likewise,
@@ -195,22 +213,27 @@ the Pro runs were not repeated after the edit, so the rerun is shown separately.
 
 ### Shared original prompt — comparable three-model table
 
-| Model / effort | Questions with ≥1 expected source cited | Correct refusals | Unverified ids |
-|---|---:|---:|---:|
-| deepseek-flash / high | 26/26 | 4/4 | 0 |
-| deepseek-v4-pro / high | 26/26 | 3/4 | 0 |
-| deepseek-v4-pro / low | 25/26 | 2/4 | 1 |
+| Model / effort | Questions with ≥1 expected source cited | Expected-group coverage | Chunk citations / answer | Correct refusals | Stored unverified ids |
+|---|---:|---:|---:|---:|---:|
+| deepseek-flash / high | 26/26 | 0.776 | 5.0 | 4/4 | 0 |
+| deepseek-v4-pro / high | 26/26 | 0.622 | 3.3 | 3/4 | 0 |
+| deepseek-v4-pro / low | 25/26 | 0.615 | 3.4 | 2/4 | 1 |
 
 The 26/26 column is **not factual accuracy**. It means at least one expected source chunk
 appears somewhere among the answer's citations; it does not require every expected chunk
-to appear and does not check each sentence. The single unverified id is an answer from Pro
-Low that cited a distorted chunk name; it was removed from the displayed answer.
+to appear and does not check each sentence. Expected-group coverage is the mean over 26
+answerable questions of the share of expected answer groups with at least one cited chunk;
+chunk citations per answer is the mean number of distinct chunk citations over all 30
+answers (dataset-row citations excluded). Flash leads both coverage columns, but also
+cites more chunks per answer. The one stored unverified id is an answer from Pro Low that
+cited a distorted chunk name; it was removed. The stored count comes from the earlier
+parser (section 4).
 
 ### Flash rerun after the prompt edit
 
-| Model / effort | Questions with ≥1 expected source cited | Correct refusals | Unverified ids |
-|---|---:|---:|---:|
-| deepseek-flash / high | 26/26 | 4/4 | 0 |
+| Model / effort | Questions with ≥1 expected source cited | Expected-group coverage | Chunk citations / answer | Correct refusals | Stored unverified ids |
+|---|---:|---:|---:|---:|---:|
+| deepseek-flash / high | 26/26 | 0.744 | 4.8 | 4/4 | 0 |
 
 The prompt edit made declined requests use `partial`/`not_found` and corrected one Russian
 term. The rerun is the confirmation of the selected Flash setup, not a fourth row of the
@@ -248,10 +271,23 @@ another time will change cost.
   except one Flash rerun. Label pooling used the same vector retriever, so retrieval
   numbers are not an unbiased held-out estimate.
 - **Citation coverage is not correctness.** No sentence-level entailment or factual
-  accuracy benchmark exists. The ledger catches only ids not shown in that request.
+  accuracy benchmark exists. The ledger checks provenance and citation syntax, not whether
+  a passage supports the sentence.
+- **Archived citation counts use the earlier parser.** The saved `unverified_sources`
+  counts were produced before malformed citation brackets were rejected. Answer prose was
+  redacted, so those counts cannot be rechecked with the fixed parser.
 - **Refusal labels are imperfect.** q28 and q30 have evidence outside the searchable
-  primary corpus; q25 has an omitted valid source. `correct_refusal` uses the broad
-  `verdict != answered` rule and treats `partial` as a refusal.
+  primary corpus; q25 has an omitted valid source. `correct_refusal` now accepts only
+  `partial` or `not_found`; the archived counts are unchanged because every `no_answer`
+  record has one of those verdicts. `partial` is still treated as a refusal.
+- **Chunker limitation, not fixed here.** `_paragraphs` strips blank lines before trying
+  to find paragraph breaks, so most chapters collapse to one paragraph and chunks can start
+  mid-sentence. `char_start` is always 0 and `max_chars` is not propagated. Fixing this
+  changes chunk ids, so it requires rebuilding the corpus/index, re-labelling questions and
+  a new retrieval measurement. That work was deliberately left out of this release.
+- **Index freshness is not checked.** `corpus_sha256` is recorded in the index passport
+  but is not compared before search; a stale index would be used silently after a corpus
+  rebuild. Rebuild and verify the index explicitly when changing the corpus.
 - **One domain, one index choice.** The corpus is Inca-related public-domain editions.
   The tested vector retriever and threshold do not transfer automatically to another
   domain or another language; the repository has no Aztec or Maya Chronicler evaluation.
@@ -283,7 +319,7 @@ ruff check src tests
 chronicler eval replay
 ```
 
-The local test run reported **76 passed, 1 skipped**. The skip is the assertion that every
+The local test run reported **89 passed, 1 skipped**. The skip is the assertion that every
 expected id exists in the full corpus; that corpus is intentionally not shipped. The
 offline replay uses only `data/eval/` and `results/` and needs no API key.
 

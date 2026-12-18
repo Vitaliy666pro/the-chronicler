@@ -19,7 +19,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from chronicler.llm.answer import cited_chunk_ids
+from chronicler.llm.answer import REFUSAL_VERDICTS, cited_chunk_ids
 from chronicler.llm.engine import AskRequest, AskResponse
 from chronicler.evaluation.retrieval import Question, load_questions
 
@@ -51,7 +51,7 @@ def score(question: Question, response: AskResponse, effort: str) -> AnswerRecor
         question_id=question.question_id, question_type=question.question_type, effort=effort,
         question=question.question,
         found_expected=None if no_answer else bool(set(cited) & question.chunk_ids()),
-        correct_refusal=response.verdict != "answered" if no_answer else None,
+        correct_refusal=response.verdict in REFUSAL_VERDICTS if no_answer else None,
         cited_chunk_ids=cited,
         expected_chunk_ids=[list(answer) for answer in question.expected_chunk_ids],
         dataset_citations=sum(c.kind == "dataset" for c in response.citations),

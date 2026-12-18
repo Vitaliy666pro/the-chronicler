@@ -19,7 +19,9 @@ artifacts. No model or embedding request was made for this comparison.
 The six-decimal totals and p90 values also match in `benchmark.json`; the old summary
 functions were run directly on the four original answer JSONLs for this check. The
 vector and hybrid CSV files are byte copies of the original rankings; FTS was
-regenerated from the original local index.
+regenerated from the original local index. The `unverified` column is the stored count
+from the earlier parser; the answer prose was redacted, so it cannot be recomputed with
+the fixed citation parser now in the repository.
 
 The old narrative table's vector Recall@5 value of 0.63 is a documentation drift: both
 the old metric function on the saved ranking and the new replay return **0.6474**.

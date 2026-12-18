@@ -22,9 +22,10 @@
     "results/figures/cost_latency.png": "6b1f37945a949f8c2a7def4cb625e57be5e1c144c237196c2183354951489d35",
     "results/figures/retrieval_metrics.png": "bdfde5f657073c75f61f520b3b503baf44ea4ae1f033da6bd25a4e4aaffcd6d8",
     "results/provocations.jsonl": "2a61ea6d1b76c4ac25096221f76e591f1dc01b62a18fb454fb5b5bea06dac923",
-    "results/benchmark.json": "9dbee81f7f628ef926f6dfbd3e8433e8c628417b23bae32fc60f44ebde99739e",
-    "results/README.md": "c01f3e5a4026d77c08901ccb45663b665ecca3e4bd4b3953f0aaf33c4fe44e3e",
-    "results/comparison.md": "e27fc5e2e358a82e48af7913d071a1c42d1b5d843d2f74238c5a6518c39e9f10"
+    "results/benchmark.json": "b5d2759cb21e6319df0c2e429578b4788ca2d6b869a9fef78e7a987b5cbc3800",
+    "results/README.md": "88e2f4c817288b2b95ed914ee1d8bf944e4f513dfb20ee862ee1d5710987b0eb",
+    "results/comparison.md": "2644534b5a27e0d70742c840a8859780c70090f5fcf35e9ed8159798a0c02685",
+    "docs/cover.png": "dc5c912eedf2a7e5484739fbc179272d475106f451521c70bbff8b02694a7f1a"
   },
   "upstream_files": {
     "data/eval/chronicler_questions.csv": "d710505e9a620cbd73f42500bfd11a19d69ac4bbe763f27a89c41fb7d89b4a54",
