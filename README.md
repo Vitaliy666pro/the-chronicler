@@ -72,7 +72,7 @@ The package separates the pieces by responsibility:
 - `retrieval/` — Voyage embeddings and cache, LanceDB storage, index building, vector/FTS/hybrid search.
 - `tools/` — `search_sources`, `query_dataset` and the per-request ledger of shown sources.
 - `llm/` — prompt, model loop, citation assembly, token pricing and the DeepSeek client builder.
-- `evaluation/` — retrieval metrics, answer metrics, adversarial checks, offline replay and plots.
+- `evaluation/` — retrieval metrics, answer metrics, adversarial checks, offline replay, optional MLflow tracking and plots.
 - `api.py` / `cli.py` — a small local service and command-line entry point. There is no session gate, cookie, Turnstile or end-user logging layer; the API is for local use.
 
 The prompt, the list of tool definitions and message history enter the model as a
@@ -320,7 +320,7 @@ ruff check src tests
 chronicler eval replay
 ```
 
-The local test run reported **94 passed, 1 skipped**. The skip is the assertion that every
+The local test run reported **97 passed, 1 skipped**. The skip is the assertion that every
 expected id exists in the full corpus; that corpus is intentionally not shipped. The
 offline replay uses only `data/eval/` and `results/` and needs no API key.
 
@@ -328,6 +328,23 @@ offline replay uses only `data/eval/` and `results/` and needs no API key.
 python -m chronicler.evaluation.replay   # the same table without installing the script
 python -m chronicler.evaluation.report   # regenerate results/benchmark.json and figures
 ```
+
+### Optional MLflow tracking
+
+`chronicler eval replay --track` logs one offline replay as an MLflow run: flattened
+metrics, source and benchmark hashes, and the main result artifacts. MLflow 3.18.2 is in
+the `tracking` extra (and in `dev`); the default backend is a local SQLite file under
+`mlruns/`, which is ignored by git. No server or API key is needed.
+
+```bash
+chronicler eval replay --track
+mlflow ui --backend-store-uri sqlite:///mlruns/chronicler.db
+```
+
+[`results/mlflow/replay_run.json`](results/mlflow/replay_run.json) is the portable export
+of a real run; [`results/mlflow/README.md`](results/mlflow/README.md) gives its metadata
+and the reproduce command. The snapshot is an offline replay of the frozen results, not
+a new LLM run.
 
 The optional live path needs `DEEPSEEK_API_KEY` and `VOYAGE_API_KEY` (see `.env.example`),
 the full corpus in `data/corpus/chunks.jsonl`, and a DuckDB marts file at the configured

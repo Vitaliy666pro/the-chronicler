@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -48,8 +49,30 @@ def _parser() -> argparse.ArgumentParser:
     provocations.add_argument("--effort", choices=["low", "high", "max"])
     provocations.add_argument("--question", action="append", default=[])
 
-    tasks.add_parser("replay", help="recompute saved benchmark results without network")
+    replay = tasks.add_parser("replay", help="recompute saved benchmark results without network")
+    replay.add_argument("--track", action="store_true", help="log this replay as an MLflow run")
+    replay.add_argument("--tracking-uri", help="MLflow tracking URI (local SQLite by default)")
+    replay.add_argument("--run-name", help="MLflow run name")
+    replay.add_argument("--export", metavar="PATH", help="write a portable JSON snapshot")
     return parser
+
+
+def _replay(args: argparse.Namespace) -> int:
+    from chronicler.evaluation.replay import main as replay, tracked_replay
+
+    if not args.track:
+        if args.export:
+            print("--export requires --track", file=sys.stderr)
+            return 2
+        replay()
+        return 0
+    run_id = tracked_replay(tracking_uri=args.tracking_uri, run_name=args.run_name)
+    if args.export:
+        from chronicler.evaluation.tracking import export_run
+
+        export_run(run_id, Path(args.export), tracking_uri=args.tracking_uri)
+        print(f"Portable run record: {args.export}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -102,9 +125,7 @@ def main(argv: list[str] | None = None) -> int:
 
         print(run(args.effort, args.question, args.model))
     elif args.command == "eval" and args.eval_task == "replay":
-        from chronicler.evaluation.replay import main as replay
-
-        replay()
+        return _replay(args)
     else:
         print("unknown command", file=sys.stderr)
         return 2

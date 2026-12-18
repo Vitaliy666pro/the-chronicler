@@ -19,6 +19,8 @@ the reported metrics.
 | `manifest.json` | SHA-256 of every public result/data file and of the upstream artifacts used |
 | `comparison.md` | old-vs-new validation on the frozen artifacts |
 | `figures/retrieval_metrics.png`, `figures/cost_latency.png` | README plots built only from these files |
+| `mlflow/replay_run.json` | portable export of the tracked offline replay (run ID, metrics, parameters, artifacts) |
+| `mlflow/README.md` | what the MLflow snapshot contains and how to recreate the local backend |
 
 The question set is [`../data/eval/chronicler_questions.csv`](../data/eval/chronicler_questions.csv).
 The adversarial prompts are [`../data/eval/chronicler_provocations.csv`](../data/eval/chronicler_provocations.csv).
@@ -78,3 +80,8 @@ verdict, and checks that the saved flags disagree in zero records. It also compu
 expected-group coverage, mean chunk citations and the pre-pooling sensitivity row. It
 reproduces the figures with `python -m chronicler.evaluation.report` (matplotlib is a dev
 dependency).
+
+`chronicler eval replay --track` optionally logs the same recomputation as one MLflow
+run. The committed portable snapshot is in [`mlflow/replay_run.json`](mlflow/replay_run.json);
+[`mlflow/README.md`](mlflow/README.md) explains the local SQLite backend and how to open the
+MLflow UI. The snapshot is not an extra LLM run and changes no benchmark number.

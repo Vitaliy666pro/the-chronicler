@@ -174,9 +174,7 @@ def recompute() -> dict[str, object]:
             "generation": generation, "provocations": provocation_summary}
 
 
-def main() -> None:
-    """Print a compact text report for ``chronicler eval replay``."""
-    values = recompute()
+def _print_report(values: dict[str, object]) -> None:
     print("Retrieval (answerable questions only)")
     for mode, scores in values["retrieval"].items():
         print(f"  {mode:6s} n={scores['n']:.0f} recall@5={scores['recall@5']:.3f} "
@@ -195,6 +193,23 @@ def main() -> None:
     for mode, scores in sensitivity["mode"].items():
         print(f"  {mode:6s} n={scores['n']:.0f} recall@5={scores['recall@5']:.3f}")
     print(f"Provocations: {values['provocations']}")
+
+
+def main() -> None:
+    """Print the offline replay report."""
+    _print_report(recompute())
+
+
+def tracked_replay(*, tracking_uri: str | None = None,
+                   run_name: str | None = None) -> str:
+    """Print the replay report, log it as one MLflow run and return its run id."""
+    from chronicler.evaluation.tracking import track_replay
+
+    values = recompute()
+    _print_report(values)
+    run_id = track_replay(values, tracking_uri=tracking_uri, run_name=run_name)
+    print(f"MLflow run: {run_id}")
+    return run_id
 
 
 if __name__ == "__main__":

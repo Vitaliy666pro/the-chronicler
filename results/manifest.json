@@ -23,9 +23,11 @@
     "results/figures/retrieval_metrics.png": "bdfde5f657073c75f61f520b3b503baf44ea4ae1f033da6bd25a4e4aaffcd6d8",
     "results/provocations.jsonl": "2a61ea6d1b76c4ac25096221f76e591f1dc01b62a18fb454fb5b5bea06dac923",
     "results/benchmark.json": "b5d2759cb21e6319df0c2e429578b4788ca2d6b869a9fef78e7a987b5cbc3800",
-    "results/README.md": "88e2f4c817288b2b95ed914ee1d8bf944e4f513dfb20ee862ee1d5710987b0eb",
+    "results/README.md": "bf92511b2bea9ec734a1c7f9298d76e757bc2066a7565b9e055e9457c55f9966",
     "results/comparison.md": "2644534b5a27e0d70742c840a8859780c70090f5fcf35e9ed8159798a0c02685",
-    "docs/cover.png": "dc5c912eedf2a7e5484739fbc179272d475106f451521c70bbff8b02694a7f1a"
+    "docs/cover.png": "dc5c912eedf2a7e5484739fbc179272d475106f451521c70bbff8b02694a7f1a",
+    "results/mlflow/README.md": "7e20ac630aab3a7e6a4b259906565d316bd492e9e2f8f77b8a60eaed4ae4d092",
+    "results/mlflow/replay_run.json": "44d7c9d43a339f3768dfae77c636d5fc2ce475e37442275e126c751d3fde6284"
   },
   "upstream_files": {
     "data/eval/chronicler_questions.csv": "d710505e9a620cbd73f42500bfd11a19d69ac4bbe763f27a89c41fb7d89b4a54",
