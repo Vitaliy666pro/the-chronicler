@@ -316,12 +316,26 @@ def test_a_citation_of_something_never_shown_is_dropped_and_reported():
 @pytest.mark.parametrize("text, recorded", [
     ("Claim [xerez_1872_markham_113].", "xerez_1872_markham_113"),
     ("Claim [dataset:1:1-3].", "dataset:1:1-3"),
+    ("Claim [dataset:1:1–3].", "dataset:1:1–3"),
     ("Claim [7].", "7"),
 ])
 def test_malformed_or_numbered_citation_brackets_are_removed_and_reported(text, recorded):
     answer = assemble(text, _shown("xerez_1872_markham_00113"))
     assert answer.text == "Claim." and answer.citations == []
     assert answer.unverified_sources == [recorded]
+
+
+@pytest.mark.parametrize("text, recorded", [
+    ("Claim [xerez_1872_markham_00113; xerez_1872_markham_113].",
+     "xerez_1872_markham_113"),
+    ("Claim [xerez_1872_markham_00113; dataset:1:1–3].", "dataset:1:1–3"),
+])
+def test_a_bad_id_alongside_a_valid_one_is_still_reported(text, recorded):
+    answer = assemble(text, _shown("xerez_1872_markham_00113", "dataset:1:1"))
+    assert answer.text == "Claim [1]."
+    assert answer.unverified_sources == [recorded]
+    assert [citation.source for citation in answer.citations] == [
+        "xerez_1872_markham_00113"]
 
 
 def test_a_year_in_square_brackets_is_left_as_prose():
