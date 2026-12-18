@@ -14,18 +14,16 @@ from chronicler.llm.engine import AskRequest, AskResponse, Chronicler
 
 
 def create_app(chronicler: Chronicler | None = None) -> FastAPI:
-    """The app; tests pass a Chronicler built on fake clients and retrievers."""
+    """Build the app; the default client is checked before uvicorn starts."""
+    service = chronicler or default_chronicler()
     app = FastAPI(title="The Chronicler", version="0.1.0")
-
-    def current() -> Chronicler:
-        return chronicler or default_chronicler()
 
     @app.get("/health")
     def health() -> dict[str, str]:
-        return {"status": "ok", "model": current().settings.model}
+        return {"status": "ok", "model": service.settings.model}
 
     @app.post("/ask", response_model=AskResponse)
     def ask(body: AskRequest) -> AskResponse:
-        return current().ask(body)
+        return service.ask(body)
 
     return app

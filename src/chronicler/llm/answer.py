@@ -18,11 +18,14 @@ from pydantic import BaseModel, ConfigDict
 from chronicler.tools.sources import ShownSource
 
 Verdict = Literal["answered", "partial", "not_found"]
+REFUSAL_VERDICTS = ("partial", "not_found")
 # The verdict word, and whatever explanation the model adds after it on the same line.
 VERDICT_LINE = re.compile(r"\n*\s*\**VERDICT:\s*\**(answered|partial|not_found)\b[^\n]*\s*$",
                           re.IGNORECASE)
 BRACKET = re.compile(r"\[([^\[\]\n]{1,400})\]")
 ID = re.compile(r"[a-z0-9_]+_\d{5}|dataset:\d+:\d+")
+# A malformed id, a range or an added page locator must not survive as prose.
+ID_HINT = re.compile(r"(?:[a-z0-9_]+_\d+|dataset:\d+:\d+)", re.IGNORECASE)
 SEPARATOR = re.compile(r"[;,\s]+")
 EXCERPT_CHARS = 300
 
@@ -54,6 +57,18 @@ class Answer(BaseModel):
     unverified_sources: list[str]
 
 
+def _replace_tokens(tokens: list[str], shown: dict[str, ShownSource],
+                    citations: dict[str, Citation], unverified: list[str]) -> str:
+    """Number the shown ids in a citation bracket and collect the rest."""
+    numbers = []
+    for token in tokens:
+        if token in shown:
+            numbers.append(_number(shown[token], citations))
+        else:
+            unverified.append(token)
+    return "".join(f"[{number}]" for number in dict.fromkeys(numbers))
+
+
 def assemble(text: str, shown: dict[str, ShownSource]) -> Answer:
     """The answer of the text of the last response, checked against what was shown."""
     body, verdict = _take_verdict(text or "")
@@ -61,16 +76,16 @@ def assemble(text: str, shown: dict[str, ShownSource]) -> Answer:
     unverified: list[str] = []
 
     def replace(match: re.Match) -> str:
-        tokens = [token for token in SEPARATOR.split(match.group(1).strip()) if token]
-        if not tokens or not all(ID.fullmatch(token) for token in tokens):
+        inner = match.group(1).strip()
+        tokens = [token for token in SEPARATOR.split(inner) if token]
+        if tokens and all(ID.fullmatch(token) for token in tokens):
+            return _replace_tokens(tokens, shown, citations, unverified)
+        citation_like = (tokens and all(token.isdigit() for token in tokens)) or bool(
+            ID_HINT.search(inner))
+        if not citation_like:
             return match.group(0)  # a bracket of the prose, "[sic]", not a citation
-        numbers = []
-        for token in tokens:
-            if token in shown:
-                numbers.append(_number(shown[token], citations))
-            else:
-                unverified.append(token)
-        return "".join(f"[{number}]" for number in dict.fromkeys(numbers))
+        unverified.append(inner)
+        return ""
 
     cited = BRACKET.sub(replace, body)
     cited = re.sub(r"[ \t]+([.,;:])", r"\1", cited)  # a dropped id leaves no gap before a dot

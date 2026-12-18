@@ -9,13 +9,13 @@ comparable with the ones a later rebuild writes.
 
 from __future__ import annotations
 
-import os
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
 
+from chronicler.config import ENV_FILE, environment_value
+
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-ENV_FILE = PROJECT_ROOT / ".env"
 API_KEY_NAME = "VOYAGE_API_KEY"
 
 # Checked against docs.voyageai.com on 10.10.2026. voyage-4-large is the model Voyage
@@ -57,21 +57,13 @@ class MissingApiKeyError(RuntimeError):
 
 def api_key(env_file: Path = ENV_FILE) -> str:
     """The Voyage key from the environment or the root ``.env``; never from the code."""
-    key = os.environ.get(API_KEY_NAME) or _env_file_values(env_file).get(API_KEY_NAME)
+    key = environment_value(API_KEY_NAME, env_file)
     if key:
         return key
     raise MissingApiKeyError(
         f"{API_KEY_NAME} is not set: put it in the environment or in {env_file} "
         "(the file is in .gitignore). The index is not built with any other provider."
     )
-
-
-def _env_file_values(path: Path) -> dict[str, str]:
-    """``NAME=value`` lines of a dotenv file; the project has no dependency for it."""
-    if not path.is_file():
-        return {}
-    pairs = (line.partition("=") for line in path.read_text(encoding="utf-8").splitlines())
-    return {name.strip(): value.strip().strip("\"'") for name, _, value in pairs if value.strip()}
 
 
 def count_tokens(texts: Sequence[str], model: str) -> tuple[int, str]:

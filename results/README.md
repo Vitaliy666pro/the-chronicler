@@ -32,10 +32,19 @@ The adversarial prompts are [`../data/eval/chronicler_provocations.csv`](../data
 - **found_expected** — `cited_chunk_ids` intersects the question's expected chunk ids.
   This is source coverage, not factual accuracy: the check is at question level and does
   not prove that a citation supports every sentence.
-- **correct_refusal** — for a question labelled `no_answer`, `verdict != "answered"`.
-  `partial` therefore counts; this is a broad rule, not a semantic correctness label.
-- **unverified_citations** — ids the model wrote but which were absent from the sources
-  shown in that request. They were removed from the displayed answer and recorded.
+- **expected_group_coverage** — mean over answerable questions of the share of expected
+  answer groups with at least one cited chunk. This is a finer-grained version of
+  `found_expected`, not factual accuracy.
+- **mean_chunk_citations** — mean number of distinct chunk ids cited per answer over all
+  30 records; dataset-row citations are excluded. More citations are not automatically
+  better.
+- **correct_refusal** — for a question labelled `no_answer`, true only when `verdict` is
+  `partial` or `not_found`. An absent verdict is not a refusal.
+- **unverified_citations** — counts produced by the earlier parser: ids absent from the
+  sources shown in the request. The current parser also drops malformed citation brackets;
+  the archived answer prose was redacted, so those saved counts cannot be rechecked.
+- **retrieval_sensitivity** — metrics after excluding q02, q05, q14, q23 and q26, the five
+  questions whose expected labels were expanded after looking at vector-search hits.
 
 The answered/refused counts for the four no-answer questions include known label issues:
 q28 (Cook's population estimate) and q30 (a number in an editor's note) have an answer in
@@ -65,5 +74,7 @@ python -m chronicler.evaluation.replay
 ```
 
 The replay code re-derives `found_expected` and `correct_refusal` from the cited ids and
-verdict, and checks that the saved flags disagree in zero records. It also reproduces the
-figures with `python -m chronicler.evaluation.report` (matplotlib is a dev dependency).
+verdict, and checks that the saved flags disagree in zero records. It also computes
+expected-group coverage, mean chunk citations and the pre-pooling sensitivity row. It
+reproduces the figures with `python -m chronicler.evaluation.report` (matplotlib is a dev
+dependency).

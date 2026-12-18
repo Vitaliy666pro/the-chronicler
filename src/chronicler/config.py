@@ -8,6 +8,7 @@ or the repository-local ``.env`` file by the clients.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import yaml
@@ -15,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config.yaml"
+ENV_FILE = PROJECT_ROOT / ".env"
 
 
 class TokenRates(BaseModel):
@@ -74,3 +76,27 @@ def load_settings(config_path: Path = DEFAULT_CONFIG_PATH) -> Settings:
     root = config_path.resolve().parent
     raw["marts_path"] = root / raw["marts_path"]
     return Settings.model_validate(raw)
+
+
+def dotenv_values(path: Path | None = None) -> dict[str, str]:
+    """Parse one dotenv file; ``export NAME=value`` and quoted values are accepted."""
+    source = path or ENV_FILE
+    if not source.is_file():
+        return {}
+    values: dict[str, str] = {}
+    for raw in source.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line.removeprefix("export ").lstrip()
+        name, separator, value = line.partition("=")
+        value = value.strip().strip("\"'")
+        if separator and name.strip() and value:
+            values[name.strip()] = value
+    return values
+
+
+def environment_value(name: str, path: Path | None = None) -> str | None:
+    """A variable from the process environment, then from the dotenv file."""
+    return os.environ.get(name) or dotenv_values(path).get(name)

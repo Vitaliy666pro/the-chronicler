@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import json
+import statistics
 from pathlib import Path
 from typing import Literal
 
@@ -18,6 +19,7 @@ from pydantic import BaseModel, ConfigDict
 from chronicler.config import PROJECT_ROOT
 from chronicler.evaluation.answers import summary
 from chronicler.evaluation.retrieval import Question, QuestionResult, load_questions, metrics
+from chronicler.llm.answer import REFUSAL_VERDICTS
 from chronicler.llm.engine import Cost
 from chronicler.llm.pricing import Usage
 
@@ -26,6 +28,7 @@ QUESTIONS_FILE = PROJECT_ROOT / "data" / "eval" / "chronicler_questions.csv"
 RETRIEVAL_DIR = RESULTS_DIR / "retrieval"
 GENERATION_DIR = RESULTS_DIR / "generation"
 PROVOCATIONS_FILE = RESULTS_DIR / "provocations.jsonl"
+POOLED_QUESTION_IDS = frozenset({"q02", "q05", "q14", "q23", "q26"})
 
 RUNS = (
     ("flash-high-d20", "deepseek-flash-high.jsonl"),
@@ -79,7 +82,7 @@ def _recomputed_record(record: ReplayRecord, question: Question) -> tuple[Replay
     """Re-derive the two answer flags from ids and verdict instead of trusting them."""
     answerable = question.question_type != "no_answer"
     found = bool(set(record.cited_chunk_ids) & question.chunk_ids()) if answerable else None
-    refusal = None if answerable else record.response.verdict != "answered"
+    refusal = None if answerable else record.response.verdict in REFUSAL_VERDICTS
     mismatch = (record.found_expected != found or record.correct_refusal != refusal
                 or record.question_type != question.question_type)
     expected = [list(answer) for answer in question.expected_chunk_ids]
@@ -114,23 +117,38 @@ def _ranking_result(question: Question, row: dict[str, str]) -> QuestionResult:
     )
 
 
-def _retrieval_metrics(mode: str, questions: dict[str, Question]) -> dict[str, float]:
+def _retrieval_metrics(mode: str, questions: dict[str, Question],
+                       excluded: frozenset[str] = frozenset()) -> dict[str, float]:
     path = RETRIEVAL_DIR / f"{mode}.csv"
     with path.open(encoding="utf-8", newline="") as handle:
         results = [_ranking_result(questions[row["question_id"]], row)
                    for row in csv.DictReader(handle)]
-    return metrics(results)
+    return metrics([result for result in results if result.question_id not in excluded])
+
+
+def _group_coverage(record: ReplayRecord, question: Question) -> float | None:
+    """Share of expected answer groups with at least one cited chunk."""
+    if question.question_type == "no_answer":
+        return None
+    cited = set(record.cited_chunk_ids)
+    return sum(bool(cited.intersection(group))
+               for group in question.expected_chunk_ids) / len(question.expected_chunk_ids)
 
 
 def _generation_summary(filename: str, questions: dict[str, Question]) -> dict[str, object]:
-    """Re-derive every answer flag and return the stored totals for one run."""
+    """Re-derive the answer flags and return totals, coverage and citation counts."""
     records = []
     mismatches = 0
     for stored in load_records(GENERATION_DIR / filename):
         record, mismatch = _recomputed_record(stored, questions[stored.question_id])
         records.append(record)
         mismatches += int(mismatch)
-    return {**summary(records), "saved_flag_mismatches": mismatches}
+    coverage = [value for record in records
+                if (value := _group_coverage(record, questions[record.question_id])) is not None]
+    return {**summary(records), "saved_flag_mismatches": mismatches,
+            "expected_group_coverage": statistics.fmean(coverage),
+            "mean_chunk_citations": statistics.fmean(len(record.cited_chunk_ids)
+                                                      for record in records)}
 
 
 def recompute() -> dict[str, object]:
@@ -147,8 +165,13 @@ def recompute() -> dict[str, object]:
         "all_checks": all(all(row["checks"].values()) for row in provocations),
         "unverified_stored": sum(len(row.get("unverified_sources", [])) for row in provocations),
     }
-    return {"retrieval": retrieval, "generation": generation,
-            "provocations": provocation_summary}
+    sensitivity = {
+        "excluded_questions": sorted(POOLED_QUESTION_IDS),
+        "mode": {mode: _retrieval_metrics(mode, questions, POOLED_QUESTION_IDS)
+                 for mode in ("vector", "hybrid")},
+    }
+    return {"retrieval": retrieval, "retrieval_sensitivity": sensitivity,
+            "generation": generation, "provocations": provocation_summary}
 
 
 def main() -> None:
@@ -162,9 +185,15 @@ def main() -> None:
     print("Generation (all 30 records per run)")
     for key, scores in values["generation"].items():
         print(f"  {key:13s} found={scores['found_expected']:.2f} "
+              f"groups={scores['expected_group_coverage']:.3f} "
+              f"chunks/answer={scores['mean_chunk_citations']:.1f} "
               f"refusals={scores['correct_refusals']:.0f}/{scores['refusal_questions']} "
               f"unverified={scores['unverified_citations']:.0f} "
               f"cost_median={scores['median_usd']:.6f} s_median={scores['median_s']:.1f}")
+    sensitivity = values["retrieval_sensitivity"]
+    print(f"Excluding pooled questions {sensitivity['excluded_questions']}:")
+    for mode, scores in sensitivity["mode"].items():
+        print(f"  {mode:6s} n={scores['n']:.0f} recall@5={scores['recall@5']:.3f}")
     print(f"Provocations: {values['provocations']}")
 
 

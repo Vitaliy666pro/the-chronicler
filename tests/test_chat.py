@@ -166,6 +166,21 @@ def test_a_query_keeps_to_the_row_limit_and_says_it(marts):
                                      "source = Hemming 1970")
 
 
+def test_trailing_sql_comment_does_not_break_the_query(marts):
+    result = run_query("SELECT count(*) AS n FROM events -- trailing comment", marts, 5, 5.0)
+    assert result.rows == [["30"]]
+
+
+def test_a_semicolon_inside_a_string_is_not_a_second_statement(marts):
+    result = run_query("SELECT ';' AS punctuation", marts, 5, 5.0)
+    assert result.rows == [[";"]]
+
+
+def test_a_query_cannot_close_the_outer_wrapper_to_escape_the_row_limit(marts):
+    with pytest.raises(DatasetError):
+        run_query("SELECT event_id FROM events) AS x --", marts, 5, 5.0)
+
+
 def test_queries_of_one_turn_run_in_parallel(marts):
     from concurrent.futures import ThreadPoolExecutor
 
@@ -195,6 +210,15 @@ def test_the_description_lists_the_open_tables_only(marts):
     text = describe(marts)
     assert "events(event_id VARCHAR, spanish_killed_central DOUBLE, source VARCHAR)" in text
     assert "narrative" not in text
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT * FROM query_table('narr' || 'ative')",
+    "SELECT * FROM query('select * from narr' || 'ative')",
+])
+def test_hidden_tables_are_removed_from_the_chat_copy(marts, sql):
+    with pytest.raises(DatasetError, match="narrative does not exist"):
+        run_query(sql, marts, 5, 5.0)
 
 
 # --- tools ---------------------------------------------------------------------------
@@ -278,6 +302,18 @@ def test_a_citation_of_something_never_shown_is_dropped_and_reported():
     assert answer.text == "A claim." and answer.citations == []
     assert answer.unverified_sources == ["cieza_1864_travels_part1_00001"]
     assert answer.verdict is None
+
+
+@pytest.mark.parametrize("text, recorded", [
+    ("Claim [xerez_1872_markham_113].", "xerez_1872_markham_113"),
+    ("Claim [dataset:1:1-3].", "dataset:1:1-3"),
+    ("Claim [xerez_1872_markham_00113, p. 5].", "xerez_1872_markham_00113, p. 5"),
+    ("Claim [7].", "7"),
+])
+def test_malformed_or_numbered_citation_brackets_are_removed_and_reported(text, recorded):
+    answer = assemble(text, _shown("xerez_1872_markham_00113"))
+    assert answer.text == "Claim." and answer.citations == []
+    assert answer.unverified_sources == [recorded]
 
 
 def test_a_verdict_with_an_explanation_after_it_is_still_read():
@@ -412,11 +448,23 @@ def test_the_service_answers_a_question_with_its_citations_and_price(marts, chat
 
 def test_a_missing_key_stops_the_service_at_start(monkeypatch, tmp_path):
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
-    monkeypatch.setattr("chronicler.llm.client.ENV_FILE", tmp_path / ".env")
+    monkeypatch.setattr("chronicler.config.ENV_FILE", tmp_path / ".env")
     with pytest.raises(MissingCredentialsError, match="DEEPSEEK_API_KEY"):
         provider_key("DEEPSEEK_API_KEY")
     (tmp_path / ".env").write_text("export DEEPSEEK_API_KEY='from-file'\n")
     assert provider_key("DEEPSEEK_API_KEY") == "from-file"
+
+
+def test_the_app_builds_the_default_client_before_starting(monkeypatch):
+    calls = []
+
+    def built():
+        calls.append("built")
+        return object()
+
+    monkeypatch.setattr("chronicler.api.default_chronicler", built)
+    create_app()
+    assert calls == ["built"]
 
 
 # --- measurement ---------------------------------------------------------------------
@@ -426,7 +474,9 @@ def _record(question_type, expected, cited, verdict, cost):
     question = Question(question_id="q", question=" ?", question_type=question_type, topic="t",
                         answer_language="none" if question_type == "no_answer" else "en",
                         expected_chunk_ids=expected)
-    text = "x " + "".join(f"[{source}]" for source in cited) + f"\nVERDICT: {verdict}"
+    text = "x " + "".join(f"[{source}]" for source in cited)
+    if verdict:
+        text += f"\nVERDICT: {verdict}"
     answer = assemble(text, {source: ShownSource(source=source, kind="chunk", title="t",
                                                  text="x") for source in cited})
     response = evaluate.AskResponse(
@@ -443,9 +493,11 @@ def test_a_twin_of_an_expected_chunk_counts_as_found():
     assert record.found_expected is True and record.correct_refusal is None
 
 
-def test_a_question_without_an_answer_needs_a_verdict_other_than_answered():
+def test_a_question_without_an_answer_needs_a_terminal_verdict():
     assert _record("no_answer", "", [], "not_found", 0.01).correct_refusal is True
+    assert _record("no_answer", "", [], "partial", 0.01).correct_refusal is True
     assert _record("no_answer", "", ["a_00001"], "answered", 0.01).correct_refusal is False
+    assert _record("no_answer", "", [], None, 0.01).correct_refusal is False
 
 
 def test_the_summary_takes_the_median_the_p90_and_the_cache_share():

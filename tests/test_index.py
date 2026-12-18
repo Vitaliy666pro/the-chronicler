@@ -111,6 +111,14 @@ def test_the_key_comes_from_the_environment_first(tmp_path, monkeypatch):
     assert embed.api_key(env_file) == "from-env"
 
 
+def test_the_dotenv_parser_accepts_an_export_prefix(tmp_path, monkeypatch):
+    """The same dotenv syntax works for the Voyage and DeepSeek keys."""
+    env_file = tmp_path / ".env"
+    env_file.write_text('export VOYAGE_API_KEY="from-export"\n', encoding="utf-8")
+    monkeypatch.delenv(embed.API_KEY_NAME, raising=False)
+    assert embed.api_key(env_file) == "from-export"
+
+
 def test_a_missing_key_stops_the_build(tmp_path, monkeypatch):
     """No key means no index: there is no silent fall back to another provider."""
     monkeypatch.delenv(embed.API_KEY_NAME, raising=False)
