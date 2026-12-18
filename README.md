@@ -2,6 +2,10 @@
 
 **A source-grounded RAG system with reproducible retrieval and LLM evaluation, citation verification, refusal handling, and cost–quality benchmarking.**
 
+![The Chronicler cover: source-grounded RAG and LLM evaluation](docs/cover.png)
+
+*Cover values: vector Recall@5 0.647 and Hit@10 0.962 on 26 answerable questions; Flash High median cost $0.0028 on 30 questions.*
+
 This is a self-contained evaluation slice of The Chronicler, a historical question-answering
 assistant built inside *The Fall of Empires*. The original board, map, frontend and full
 dataset are not part of this repository. Here the retrieval pipeline, bounded tools,
