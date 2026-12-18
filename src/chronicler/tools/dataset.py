@@ -54,6 +54,19 @@ _TEMP_DIRS: dict[Path, tempfile.TemporaryDirectory] = {}
 _CONNECTING = threading.Lock()
 
 
+def _drop_unreachable_views(connection: duckdb.DuckDBPyConnection) -> None:
+    """Drop views whose binding stopped working after the hidden tables were removed."""
+    views = connection.execute(
+        "SELECT view_name FROM duckdb_views() WHERE NOT internal AND schema_name = 'main'"
+    ).fetchall()
+    for (name,) in views:
+        quoted = name.replace('"', '""')
+        try:
+            connection.execute(f'SELECT * FROM "{quoted}" LIMIT 0').fetchall()
+        except duckdb.Error:
+            connection.execute(f'DROP VIEW "{quoted}"')
+
+
 def _sanitized_copy(path: Path) -> duckdb.DuckDBPyConnection:
     """Copy the marts, drop hidden tables, then reopen the copy read-only."""
     directory = tempfile.TemporaryDirectory(prefix="chronicler-marts-")
@@ -63,6 +76,7 @@ def _sanitized_copy(path: Path) -> duckdb.DuckDBPyConnection:
     try:
         for table in HIDDEN_TABLES:
             writable.execute(f'DROP TABLE IF EXISTS "{table}"')
+        _drop_unreachable_views(writable)
     finally:
         writable.close()
     connection = duckdb.connect(str(copy), read_only=True,

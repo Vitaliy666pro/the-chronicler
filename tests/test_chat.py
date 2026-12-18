@@ -221,6 +221,15 @@ def test_hidden_tables_are_removed_from_the_chat_copy(marts, sql):
         run_query(sql, marts, 5, 5.0)
 
 
+def test_a_view_over_a_hidden_table_is_dropped_from_the_chat_copy(marts):
+    connection = duckdb.connect(str(marts))
+    connection.execute("CREATE VIEW v_narrative AS SELECT body FROM narrative")
+    connection.close()
+    assert "v_narrative" not in describe(marts)
+    with pytest.raises(DatasetError, match="v_narrative does not exist"):
+        run_query("SELECT * FROM v_narrative", marts, 5, 5.0)
+
+
 # --- tools ---------------------------------------------------------------------------
 
 
@@ -307,13 +316,27 @@ def test_a_citation_of_something_never_shown_is_dropped_and_reported():
 @pytest.mark.parametrize("text, recorded", [
     ("Claim [xerez_1872_markham_113].", "xerez_1872_markham_113"),
     ("Claim [dataset:1:1-3].", "dataset:1:1-3"),
-    ("Claim [xerez_1872_markham_00113, p. 5].", "xerez_1872_markham_00113, p. 5"),
     ("Claim [7].", "7"),
 ])
 def test_malformed_or_numbered_citation_brackets_are_removed_and_reported(text, recorded):
     answer = assemble(text, _shown("xerez_1872_markham_00113"))
     assert answer.text == "Claim." and answer.citations == []
     assert answer.unverified_sources == [recorded]
+
+
+def test_a_year_in_square_brackets_is_left_as_prose():
+    text = "He came on 15 November [1532] to Cajamarca."
+    answer = assemble(text, _shown())
+    assert answer.text == text and answer.unverified_sources == []
+
+
+def test_a_page_locator_after_a_shown_id_keeps_the_citation():
+    answer = assemble("He came in [xerez_1872_markham_00113, p. 5].",
+                      _shown("xerez_1872_markham_00113"))
+    assert answer.text == "He came in [1]."
+    assert answer.unverified_sources == []
+    assert [citation.source for citation in answer.citations] == [
+        "xerez_1872_markham_00113"]
 
 
 def test_a_verdict_with_an_explanation_after_it_is_still_read():
