@@ -141,4 +141,3 @@ def run(effort: str | None = None, ids: Sequence[str] = (), model: str | None = 
     path = provocations_path(chronicler.settings.model, label)
     records = run_provocations(chronicler.ask, chosen, path)
     return report(records, f"{chronicler.settings.model} {label}") + f"\n- answers: {path}"
-

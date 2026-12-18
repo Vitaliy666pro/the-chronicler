@@ -62,4 +62,3 @@ def test_manifest_hashes_match_every_listed_public_file():
     assert manifest["source_commit"] == "8c3e578"
     for relative, expected in manifest["files"].items():
         assert hashlib.sha256((root / relative).read_bytes()).hexdigest() == expected
-

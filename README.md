@@ -265,7 +265,8 @@ another time will change cost.
 
 ## 9. Installation and reproduction
 
-Python 3.11 is required. No network access is needed for the offline checks and replay.
+Python 3.11 is required. No network access is needed for the offline checks and replay;
+the test suite blocks real socket connections and fails if one is attempted.
 
 ```bash
 python3.11 -m venv .venv
