@@ -102,11 +102,13 @@ for duplicate scans count as one answer.
 
 ![Retrieval metrics by mode](results/figures/retrieval_metrics.png)
 
-A best-hit cosine score below 0.45 marks a passage `far="true"` in the tool output. This is
-a prompt hint, not a hard refusal gate: the model (and the saved generation runs) can still
-use a passage below the threshold. The four `no_answer` questions overlap in best-hit score
-with the lower end of the answerable questions, so a single threshold cannot decide
-"no answer" semantically.
+A best-hit cosine score below 0.45 marks a passage `far="true"` in the tool output. The
+value comes from the original 30-question threshold analysis and is consistent with the
+saved rankings: the lowest best-hit score on an answerable question is 0.471, while the
+four `no_answer` best hits range from 0.430 to 0.548. The threshold therefore separates the
+two clearly unrelated misses from the answerable set, but not the two near-topic misses.
+It is a prompt hint, not a hard refusal gate: the model (and the saved generation runs)
+can still use a passage below it.
 
 The ranking artifacts are frozen in `results/retrieval/`. They are not a clean held-out
 set: after the first measurement, expected answers for five questions (q02, q05, q14, q23,

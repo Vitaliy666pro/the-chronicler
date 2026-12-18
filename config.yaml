@@ -9,7 +9,7 @@ chat:
   max_tokens: 16000
   max_iterations: 6
   search_k: 8
-  far_threshold: 0.45       # cosine similarity; below this a hit is marked far="true"
+  far_threshold: 0.45       # from the 30-question score analysis; a prompt hint, not a gate
   sql_max_rows: 200
   sql_timeout_s: 5
   prices_url: https://api-docs.deepseek.com/quick_start/pricing
