@@ -146,8 +146,8 @@ model writes a chunk id or `[dataset:q:r]` after a claim. `assemble` maps ids th
 the ledger to numbered citations. A valid id inside a bracket keeps its citation even
 when a page locator follows; the locator is dropped. A wrong-length id, a dataset range
 or a bare numeric citation of up to three digits is removed and recorded in
-`unverified_sources`; four-digit years such as `[1532]` and prose brackets such as
-`[sic]` remain. A final `VERDICT: answered|partial|not_found` line is parsed into the
+`unverified_sources`, including when a valid id also appears in the same bracket.
+Four-digit years such as `[1532]` and prose brackets such as `[sic]` remain. A final `VERDICT: answered|partial|not_found` line is parsed into the
 answer's verdict. The loop runs up to six requests; the last request has tools disabled.
 Failures from tool calls go back to the model as text so it can correct them.
 
@@ -320,7 +320,7 @@ ruff check src tests
 chronicler eval replay
 ```
 
-The local test run reported **91 passed, 1 skipped**. The skip is the assertion that every
+The local test run reported **94 passed, 1 skipped**. The skip is the assertion that every
 expected id exists in the full corpus; that corpus is intentionally not shipped. The
 offline replay uses only `data/eval/` and `results/` and needs no API key.
 

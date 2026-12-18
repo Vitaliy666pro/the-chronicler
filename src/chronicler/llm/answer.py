@@ -23,9 +23,12 @@ REFUSAL_VERDICTS = ("partial", "not_found")
 VERDICT_LINE = re.compile(r"\n*\s*\**VERDICT:\s*\**(answered|partial|not_found)\b[^\n]*\s*$",
                           re.IGNORECASE)
 BRACKET = re.compile(r"\[([^\[\]\n]{1,400})\]")
-ID = re.compile(r"(?:[a-z0-9_]+_\d{5}|dataset:\d+:\d+)(?![0-9-])")
+ID = re.compile(r"(?:[a-z0-9_]+_\d{5}|dataset:\d+:\d+)"
+                r"(?![0-9\-\u2010-\u2015\u2212])")
 # A malformed id or a range must not survive as prose.
-ID_HINT = re.compile(r"(?:[a-z0-9_]+_\d+|dataset:\d+:\d+)", re.IGNORECASE)
+ID_HINT = re.compile(
+    r"(?:[a-z0-9_]+_\d+|dataset:\d+(?::\d+)?"
+    r"(?:\s*[\u2010-\u2015\u2212-]\s*\d+)?)", re.IGNORECASE)
 SEPARATOR = re.compile(r"[;,\s]+")
 EXCERPT_CHARS = 300
 
@@ -79,6 +82,8 @@ def assemble(text: str, shown: dict[str, ShownSource]) -> Answer:
         inner = match.group(1).strip()
         valid_ids = ID.findall(inner)
         if valid_ids:
+            rest = ID.sub(" ", inner)
+            unverified.extend(ID_HINT.findall(rest))
             return _replace_tokens(valid_ids, shown, citations, unverified)
         tokens = [token for token in SEPARATOR.split(inner) if token]
         small_numbers = (bool(tokens) and all(token.isdigit() and len(token) <= 3
