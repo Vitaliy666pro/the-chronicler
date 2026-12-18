@@ -17,6 +17,7 @@ the reported metrics.
 | `provocations.jsonl` | stored machine-check booleans for the 10 adversarial prompts |
 | `benchmark.json` | derived tables, written by `python -m chronicler.evaluation.report` |
 | `manifest.json` | SHA-256 of every public result/data file and of the upstream artifacts used |
+| `comparison.md` | old-vs-new validation on the frozen artifacts |
 | `figures/retrieval_metrics.png`, `figures/cost_latency.png` | README plots built only from these files |
 
 The question set is [`../data/eval/chronicler_questions.csv`](../data/eval/chronicler_questions.csv).

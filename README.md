@@ -179,7 +179,8 @@ issues are kept in the original CSV and discussed in `results/README.md`.
 ids. `results/generation/*.jsonl` store only ids, flags, verdict, usage, cost, seconds and
 related numeric fields — no generated prose or source excerpts. `chronicler eval replay`
 re-derives the flags from cited ids and verdict, checks stored flags against them (zero
-mismatches), and prints the tables without network access. The LLM answers themselves are
+mismatches), and prints the tables without network access. The old and new implementations
+agree on every frozen metric; the exact check is in `results/comparison.md`. The LLM answers themselves are
 stochastic; no paid rerun was made for this extraction. The four saved runs include one
 Flash rerun after a small prompt edit. The three `-d20` runs share the original prompt;
 the Pro runs were not repeated after the edit, so the rerun is shown separately.

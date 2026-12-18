@@ -23,7 +23,8 @@
     "results/figures/retrieval_metrics.png": "bdfde5f657073c75f61f520b3b503baf44ea4ae1f033da6bd25a4e4aaffcd6d8",
     "results/provocations.jsonl": "2a61ea6d1b76c4ac25096221f76e591f1dc01b62a18fb454fb5b5bea06dac923",
     "results/benchmark.json": "9dbee81f7f628ef926f6dfbd3e8433e8c628417b23bae32fc60f44ebde99739e",
-    "results/README.md": "0b8237519aab9cdb3ba0dd45f18c18442800c042a50b389b001f70eab614b443"
+    "results/README.md": "c01f3e5a4026d77c08901ccb45663b665ecca3e4bd4b3953f0aaf33c4fe44e3e",
+    "results/comparison.md": "e27fc5e2e358a82e48af7913d071a1c42d1b5d843d2f74238c5a6518c39e9f10"
   },
   "upstream_files": {
     "data/eval/chronicler_questions.csv": "d710505e9a620cbd73f42500bfd11a19d69ac4bbe763f27a89c41fb7d89b4a54",
